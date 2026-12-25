@@ -119,5 +119,6 @@ fun PageScreen(m: AppModel) {
             SheetActions(m, "A4 Document", SheetLayout.fullPage(img.width, img.height), images, gray, false)
         }
         CleanControls(m)
+        OcrSection(m, images)
     }
 }

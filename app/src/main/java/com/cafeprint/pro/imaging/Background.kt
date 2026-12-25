@@ -46,7 +46,7 @@ object Background {
         val argb = Bitmap.createBitmap(mask.width, mask.height, Bitmap.Config.ARGB_8888)
         Canvas(argb).apply {
             drawColor(Color.BLACK)
-            drawBitmap(mask, 0f, 0f, Paint().apply { color = Color.WHITE })
+            drawBitmap(mask, 0f, 0f, Paint().apply { this.color = Color.WHITE })
         }
         val rgba = Mat().also { Utils.bitmapToMat(argb, it) }
         val gray = Mat().also { Imgproc.cvtColor(rgba, it, Imgproc.COLOR_RGBA2GRAY) }

@@ -15,6 +15,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.cafeprint.pro.export.Output
+import com.cafeprint.pro.imaging.Corner
+import com.cafeprint.pro.imaging.Marks
 import com.cafeprint.pro.imaging.Loader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -47,11 +49,21 @@ private fun writePdf(out: OutputStream, pages: List<Bitmap>, maxSide: Int) {
 @Composable
 fun PdfScreen(m: AppModel) {
     val ctx = LocalContext.current
-    val chosen = m.pdfPages.filter { it.selected }.map { it.bitmap }
+    val originals = m.pdfPages.filter { it.selected }.map { it.bitmap }
+    var watermark by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    var corner by remember { mutableStateOf(Corner.RIGHT) }
+    var signature by remember { mutableStateOf<Bitmap?>(null) }
+    var signAll by remember { mutableStateOf(false) }
+    // Signature goes on the last chosen page unless "all pages" is ticked.
+    fun marked(i: Int, page: Bitmap) =
+        Marks.apply(page, watermark, note, signature.takeIf { signAll || i == originals.lastIndex }, corner)
+    fun output() = originals.mapIndexed(::marked)
+    val chosen = originals
 
     fun savePdf(maxSide: Int) = m.work {
         withContext(Dispatchers.IO) {
-            Output.save(ctx, "doc_${System.currentTimeMillis()}.pdf", "application/pdf") { writePdf(it, chosen, maxSide) }
+            Output.save(ctx, "doc_${System.currentTimeMillis()}.pdf", "application/pdf") { writePdf(it, output(), maxSide) }
         }
         m.message = "Saved: Downloads/CafePrint"
     }
@@ -69,12 +81,25 @@ fun PdfScreen(m: AppModel) {
                 }) { Text("⟳ 90°") }
             }
         }
+        MarkControls(watermark, { watermark = it }, note, { note = it }, corner, { corner = it }) { signature = it }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(signAll, { signAll = it })
+            Text("हर page पर sign")
+        }
+        if (originals.isNotEmpty()) {
+            Text("Save से पहले preview (आखिरी page)")
+            val preview = remember(originals.last(), watermark, note, signature, corner) {
+                marked(originals.lastIndex, originals.last())
+            }
+            ZoomImage(preview)
+        }
+        OcrSection(m, originals)
         BigButton("Selected pages → PDF", chosen.isNotEmpty()) { savePdf(2480) }
         BigButton("Compressed PDF (छोटी size)", chosen.isNotEmpty()) { savePdf(1240) }
         BigButton("Pages → JPG", chosen.isNotEmpty()) {
             m.work {
                 withContext(Dispatchers.IO) {
-                    chosen.forEachIndexed { i, page ->
+                    output().forEachIndexed { i, page ->
                         Output.save(ctx, "page${i + 1}_${System.currentTimeMillis()}.jpg", "image/jpeg") {
                             page.compress(Bitmap.CompressFormat.JPEG, 90, it)
                         }

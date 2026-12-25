@@ -11,6 +11,9 @@ Kotlin + Jetpack Compose, OpenCV (crop/cleanup), ML Kit (Hindi/English OCR, back
 Layout, side detection and KB compression logic were tested on a JVM.
 The Android code has NOT been compiled or run on a device yet.
 
+## Added after the first version
+Camera document scan, OCR to editable text (English + Hindi), watermark, note, finger signature.
+
 ## Not included yet
 Word/Excel conversion, before/after split slider, brush undo, photo face alignment,
 PDF page reordering, per-customer totals.

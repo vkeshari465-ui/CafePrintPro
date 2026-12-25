@@ -5,6 +5,10 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.core.content.FileProvider
+import com.cafeprint.pro.imaging.Loader
+import java.io.File
 import androidx.compose.ui.platform.LocalContext
 import com.cafeprint.pro.data.JobHistory
 
@@ -17,6 +21,22 @@ fun HomeScreen(m: AppModel) {
     val documents = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) {
         if (it.isNotEmpty()) m.receive(it, next)
     }
+    val ctx = LocalContext.current
+    var shot by rememberSaveable { mutableStateOf<String?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val path = shot
+        if (ok && path != null) {
+            val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", File(path))
+            m.receive(listOf(uri), m::openPage)
+        }
+    }
+    /** Photos stay in the private cache, never in the gallery. */
+    fun capture() {
+        m.reset()
+        val file = File(Loader.cacheDir(ctx), "camera_${System.currentTimeMillis()}.jpg")
+        shot = file.absolutePath
+        camera.launch(FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", file))
+    }
     fun pickImages(then: () -> Unit) {
         m.reset(); next = then
         gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -27,6 +47,7 @@ fun HomeScreen(m: AppModel) {
     }
     Page("CafePrint Pro") {
         BigButton("🪪 ID Card (आगे + पीछे) — Auto Scan") { pickImages(m::scanId) }
+        BigButton("📷 Camera से Document Scan") { capture() }
         BigButton("📄 ID Card PDF से") { pickFiles(m::scanId) }
         BigButton("🧑 Passport Photo / पासपोर्ट फोटो") { pickImages(m::openPhoto) }
         BigButton("📃 Document → A4 (साफ़ करें)") { pickFiles(m::openPage) }
