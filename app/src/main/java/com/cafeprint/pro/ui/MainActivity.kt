@@ -70,10 +70,12 @@ fun App(m: AppModel) {
                 Screen.PAGE -> PageScreen(m)
                 Screen.PDF -> PdfScreen(m)
                 Screen.HISTORY -> HistoryScreen(m)
+                Screen.COLLAGE -> CollageScreen(m)
             }
             if (m.busy) CircularProgressIndicator(Modifier.align(Alignment.Center))
         }
     }
+    m.qr?.let { QrDialog(it) { m.qr = null } }
     m.message?.let { text ->
         AlertDialog(onDismissRequest = { m.message = null }, text = { Text(text) },
             confirmButton = { TextButton({ m.message = null }) { Text("OK") } })

@@ -1,5 +1,7 @@
 name: Build APK
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,8 +15,23 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '9.9.3' }
-      - run: gradle :app:assembleDebug
-      - uses: actions/upload-artifact@v4
+      # Same signing key on every build, so a new APK installs over the old one.
+      - uses: actions/cache@v4
         with:
-          name: CafePrintPro-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ~/.android/debug.keystore
+          key: debug-keystore-v1
+      - run: |
+          mkdir -p ~/.android
+          test -f ~/.android/debug.keystore || keytool -genkeypair -keystore ~/.android/debug.keystore \
+            -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 \
+            -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - run: gradle :app:assembleDebug
+      # A release asset downloads as a plain .apk (workflow artifacts are always zipped).
+      - name: Publish APK
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk CafePrintPro.apk
+          gh release create "build-$GITHUB_RUN_NUMBER" CafePrintPro.apk --target "$GITHUB_SHA" \
+            --title "CafePrint Pro build $GITHUB_RUN_NUMBER" --notes "Test build" --latest

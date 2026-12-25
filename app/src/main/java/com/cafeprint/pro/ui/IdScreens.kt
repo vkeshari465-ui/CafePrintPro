@@ -3,6 +3,8 @@ package com.cafeprint.pro.ui
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,6 +16,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.cafeprint.pro.core.*
+import com.cafeprint.pro.imaging.DocScanner
 import com.cafeprint.pro.imaging.Enhancer
 import com.cafeprint.pro.imaging.Preset
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +25,9 @@ import kotlinx.coroutines.withContext
 
 @Composable
 private fun CleanControls(m: AppModel) {
-    Choices(Preset.entries.toList(), m.preset, { it.name.replace('_', ' ') }) { m.preset = it }
+    Row(Modifier.horizontalScroll(rememberScrollState())) {
+        Choices(Preset.entries.toList(), m.preset, { it.label }) { m.preset = it }
+    }
     Labeled("Contrast", m.contrast, 0f..1f) { m.contrast = it }
     Labeled("Brightness", m.brightness, -0.5f..0.5f) { m.brightness = it }
     Labeled("Shadow removal", m.shadow, 0f..1f) { m.shadow = it }
@@ -86,12 +91,15 @@ fun CropScreen(m: AppModel) {
                 detectDragGestures(onDragStart = { p ->
                     size = this.size
                     val s = minOf(size.width.toFloat() / bmp.width, size.height.toFloat() / bmp.height)
-                    active = quad.indices.minBy { (quad[it] * s - p).getDistance() }
+                    val handles = quad + quad.indices.map { (quad[it] + quad[(it + 1) % 4]) / 2f }
+                    active = handles.indices.minBy { (handles[it] * s - p).getDistance() }
                 }) { change, drag ->
                     change.consume()
                     val s = minOf(size.width.toFloat() / bmp.width, size.height.toFloat() / bmp.height)
                     quad = quad.mapIndexed { i, o ->
-                        if (i != active) o else Offset(
+                        // 0..3 move one corner; 4..7 move both corners of an edge.
+                        val moves = if (active < 4) i == active else i == active - 4 || i == (active - 3) % 4
+                        if (!moves) o else Offset(
                             (o.x + drag.x / s).coerceIn(0f, bmp.width.toFloat()),
                             (o.y + drag.y / s).coerceIn(0f, bmp.height.toFloat()))
                     }
@@ -103,7 +111,13 @@ fun CropScreen(m: AppModel) {
             quad.forEachIndexed { i, p ->
                 drawLine(Color(0xFF00C853), p * s, quad[(i + 1) % 4] * s, 5f)
                 drawCircle(Color(0xFFFF8F00), 28f, p * s)
+                drawCircle(Color.White, 18f, (p + quad[(i + 1) % 4]) / 2f * s)
             }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton({ m.rotateSource(-90f) }) { Text("⟲ Left") }
+            OutlinedButton({ m.rotateSource(90f) }) { Text("⟳ Right") }
+            OutlinedButton({ quad = DocScanner.fullQuad(bmp).map { Offset(it.x, it.y) } }) { Text("पूरी photo") }
         }
         BigButton("✓ Crop") { m.applyCrop(quad.map { android.graphics.PointF(it.x, it.y) }) }
     }

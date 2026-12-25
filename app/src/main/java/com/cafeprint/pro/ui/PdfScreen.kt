@@ -79,6 +79,9 @@ fun PdfScreen(m: AppModel) {
                 TextButton({
                     m.pdfPages = m.pdfPages.mapIndexed { n, p -> if (n == i) p.copy(bitmap = Loader.rotate(p.bitmap, 90f)) else p }
                 }) { Text("⟳ 90°") }
+                TextButton({
+                    m.pdfPages = m.pdfPages.toMutableList().apply { add(i - 1, removeAt(i)) }
+                }, enabled = i > 0) { Text("↑") }
             }
         }
         MarkControls(watermark, { watermark = it }, note, { note = it }, corner, { corner = it }) { signature = it }

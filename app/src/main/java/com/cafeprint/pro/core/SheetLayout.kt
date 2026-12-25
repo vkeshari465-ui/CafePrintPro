@@ -62,6 +62,24 @@ object SheetLayout {
         return Sheet(w, h, items)
     }
 
+    /** Up to 8 pictures on A4, two per row, each fitted inside its cell. [sizes] are pixel width to height. */
+    fun collage(sizes: List<Pair<Int, Int>>, margin: Float = 5f, gap: Float = 4f): Sheet {
+        val n = sizes.size.coerceIn(1, 8)
+        val cols = if (n <= 2) 1 else 2
+        val rows = (n + cols - 1) / cols
+        val cellW = (A4_W - 2 * margin - (cols - 1) * gap) / cols
+        val cellH = (A4_H - 2 * margin - (rows - 1) * gap) / rows
+        val items = sizes.take(n).mapIndexed { i, (pw, ph) ->
+            val scale = minOf(cellW / pw, cellH / ph)
+            val w = pw * scale
+            val h = ph * scale
+            val x = margin + (i % cols) * (cellW + gap) + (cellW - w) / 2
+            val y = margin + (i / cols) * (cellH + gap) + (cellH - h) / 2
+            Placement(i, RectMm(x, y, w, h))
+        }
+        return Sheet(A4_W, A4_H, items)
+    }
+
     fun fullPage(imageW: Int, imageH: Int, margin: Float = 5f): Sheet {
         val scale = minOf((A4_W - 2 * margin) / imageW, (A4_H - 2 * margin) / imageH)
         val w = imageW * scale

@@ -11,7 +11,7 @@ import com.cafeprint.pro.imaging.*
 import kotlinx.coroutines.*
 import java.io.File
 
-enum class Screen { HOME, INCOMING, ID, CROP, PHOTO, PAGE, PDF, HISTORY }
+enum class Screen { HOME, INCOMING, ID, CROP, PHOTO, PAGE, PDF, HISTORY, COLLAGE }
 
 data class PdfPageItem(val bitmap: Bitmap, val selected: Boolean = true)
 
@@ -35,6 +35,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var maskVersion by mutableIntStateOf(0)
     var page by mutableStateOf<Bitmap?>(null)
     var pdfPages by mutableStateOf(listOf<PdfPageItem>())
+    var collage by mutableStateOf(listOf<Bitmap>())
+    var qr by mutableStateOf<String?>(null)
 
     init { Loader.clear(app) }   // nothing from the last customer survives a restart
 
@@ -60,7 +62,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** New customer: forget files and images. */
     fun reset() {
         Loader.clear(getApplication())
-        files = emptyList(); cards = emptyList(); photo = null; mask = null; page = null; pdfPages = emptyList()
+        files = emptyList(); cards = emptyList(); photo = null; mask = null; page = null; pdfPages = emptyList(); collage = emptyList(); qr = null
         screen = Screen.HOME
     }
 
@@ -92,6 +94,23 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun rotateCard(i: Int) {
         cards = cards.mapIndexed { n, c -> if (n == i) c.copy(card = Loader.rotate(c.card, 180f)) else c }
+    }
+
+    fun rotateSource(degrees: Float) = work {
+        val old = cards[cropIndex]
+        val turned = withContext(Dispatchers.Default) { Loader.rotate(old.source, degrees) }
+        val next = old.copy(source = turned, quad = DocScanner.fullQuad(turned))
+        cards = cards.mapIndexed { n, c -> if (n == cropIndex) next else c }
+    }
+
+    fun openQr() = withPictures { list ->
+        val found = list.flatMap { QrReader.read(it) }.distinct()
+        if (found.isEmpty()) message = "QR code नहीं मिला" else qr = found.joinToString("\n\n")
+    }
+
+    fun openCollage() = withPictures { list ->
+        collage = list.take(8)
+        screen = Screen.COLLAGE
     }
 
     fun applyCrop(quad: Quad) = work {

@@ -52,6 +52,8 @@ fun HomeScreen(m: AppModel) {
         BigButton("🧑 Passport Photo / पासपोर्ट फोटो") { pickImages(m::openPhoto) }
         BigButton("📃 Document → A4 (साफ़ करें)") { pickFiles(m::openPage) }
         BigButton("🗂 PDF Tools") { pickFiles(m::openPdfTools) }
+        BigButton("🔳 QR Code Scan") { pickImages(m::openQr) }
+        BigButton("🖼 Collage (कई photos एक A4 पर)") { pickImages(m::openCollage) }
         BigButton("🧾 History / रसीद") { m.screen = Screen.HISTORY }
         Text("🔒 Offline: customer की files phone से बाहर नहीं जातीं।")
     }

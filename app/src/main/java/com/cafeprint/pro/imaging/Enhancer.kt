@@ -5,7 +5,9 @@ import org.opencv.android.Utils
 import org.opencv.core.*
 import org.opencv.imgproc.Imgproc
 
-enum class Preset { ORIGINAL, AUTO_CLEAN, SHARP_BW }
+enum class Preset(val label: String) {
+    ORIGINAL("Original"), NO_SHADOW("No Shadow"), LIGHTEN("Lighten"), AUTO_CLEAN("Magic"), GRAY("Grayscale"), SHARP_BW("B&W")
+}
 
 /** Classical filters only: nothing is generated, so no characters are invented. */
 object Enhancer {
@@ -23,6 +25,12 @@ object Enhancer {
             // Unsharp mask for faint Hindi/English print.
             val blur = Mat().also { Imgproc.GaussianBlur(img, it, Size(0.0, 0.0), 2.0) }
             Core.addWeighted(img, 1.6, blur, -0.6, 0.0, img)
+        }
+
+        if (preset == Preset.LIGHTEN) img.convertTo(img, -1, 1.08, 28.0)
+        if (preset == Preset.GRAY) {
+            val gray = Mat().also { Imgproc.cvtColor(img, it, Imgproc.COLOR_RGB2GRAY) }
+            Imgproc.cvtColor(gray, img, Imgproc.COLOR_GRAY2RGB)
         }
 
         val alpha = 1.0 + (contrast - 0.5f)          // 0.5..1.5
