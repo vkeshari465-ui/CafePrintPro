@@ -33,5 +33,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk CafePrintPro.apk
-          gh release create "build-$GITHUB_RUN_NUMBER" CafePrintPro.apk --target "$GITHUB_SHA" \
+          zip CafePrintPro.zip CafePrintPro.apk
+          gh release create "build-$GITHUB_RUN_NUMBER" CafePrintPro.apk CafePrintPro.zip --target "$GITHUB_SHA" \
             --title "CafePrint Pro build $GITHUB_RUN_NUMBER" --notes "Test build" --latest
